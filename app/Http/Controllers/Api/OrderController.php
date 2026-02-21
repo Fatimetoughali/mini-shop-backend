@@ -41,11 +41,20 @@ class OrderController extends Controller
 
             if ($itemsRequest && is_array($itemsRequest)) {
                 foreach ($itemsRequest as $item) {
-                    $total += $item['price'] * $item['quantity'];
+                    $product = \App\Models\Product::find($item['id']);
+                    if (!$product) {
+                        return response()->json(['message' => "Produit ID {$item['id']} non trouvé"], 404);
+                    }
+
+                    if ($product->stock < $item['quantity']) {
+                        return response()->json(['message' => "Stock insuffisant pour le produit: {$product->name}"], 400);
+                    }
+
+                    $total += $product->price * $item['quantity'];
                     $orderItemsData[] = [
-                        'product_id' => $item['id'],
+                        'product_id' => $product->id,
                         'quantity' => $item['quantity'],
-                        'price' => $item['price']
+                        'price' => $product->price
                     ];
                 }
             } else {
@@ -54,6 +63,9 @@ class OrderController extends Controller
                     return response()->json(['message' => 'Votre panier est vide'], 400);
                 }
                 foreach ($cartItems as $item) {
+                    if ($item->product->stock < $item->quantity) {
+                        return response()->json(['message' => "Stock insuffisant pour le produit: {$item->product->name}"], 400);
+                    }
                     $total += $item->product->price * $item->quantity;
                     $orderItemsData[] = [
                         'product_id' => $item->product_id,

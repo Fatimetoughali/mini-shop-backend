@@ -14,12 +14,14 @@ class AdminMiddleware
      * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
      */
     public function handle(Request $request, Closure $next)
-{
-    if (auth()->user()->role !== 'admin') {
-        return response()->json(['message' => 'Accès refusé'], 403);
-    }
+    {
+        $user = $request->user();
 
-    return $next($request); // Passe la requête au middleware suivant / au controller
-}
+        if (!$user || $user->role !== 'admin') {
+            return response()->json(['message' => 'Accès refusé'], 403);
+        }
+
+        return $next($request);
+    }
 
 }
