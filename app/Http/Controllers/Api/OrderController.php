@@ -31,11 +31,19 @@ class OrderController extends Controller
     public function checkout(Request $request)
     {
         $user = $request->user();
-        $itemsRequest = $request->input('items'); // Array of {id, quantity, price}
+        $itemsRequest = $request->input('items');
+        if (is_string($itemsRequest)) {
+            $itemsRequest = json_decode($itemsRequest, true);
+        }
         $paymentMethod = $request->input('payment_method', 'cash');
         $phoneNumber = $request->input('phone_number');
+        $paymentProofPath = null;
 
-        return DB::transaction(function () use ($user, $itemsRequest, $paymentMethod, $phoneNumber) {
+        if ($request->hasFile('payment_proof')) {
+            $paymentProofPath = $request->file('payment_proof')->store('payment_proofs', 'public');
+        }
+
+        return DB::transaction(function () use ($user, $itemsRequest, $paymentMethod, $phoneNumber, $paymentProofPath) {
             $orderItemsData = [];
             $total = 0;
 
@@ -81,7 +89,8 @@ class OrderController extends Controller
                 'total_price' => $total,
                 'status' => 'pending',
                 'payment_method' => $paymentMethod,
-                'phone_number' => $phoneNumber
+                'phone_number' => $phoneNumber,
+                'payment_proof' => $paymentProofPath
             ]);
 
             foreach ($orderItemsData as $itemData) {
@@ -104,5 +113,35 @@ class OrderController extends Controller
                 'order' => $order->load('items.product')
             ], 201);
         });
+    }
+
+    public function updateStatus(Request $request, $id)
+    {
+        $order = Order::findOrFail($id);
+        $status = $request->input('status');
+
+        $allowedStatuses = ['pending', 'paid', 'shipped', 'completed', 'cancelled'];
+        if (!in_array($status, $allowedStatuses)) {
+            return response()->json(['message' => 'Statut invalide'], 400);
+        }
+
+        // Si on annule, on remet le stock
+        if ($status === 'cancelled' && $order->status !== 'cancelled') {
+            foreach ($order->items as $item) {
+                $product = $item->product;
+                if ($product) {
+                    $product->stock += $item->quantity;
+                    $product->save();
+                }
+            }
+        }
+
+        $order->status = $status;
+        $order->save();
+
+        return response()->json([
+            'message' => 'Statut de la commande mis à jour',
+            'order' => $order
+        ]);
     }
 }

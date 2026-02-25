@@ -31,6 +31,7 @@ Route::middleware(['auth:sanctum', 'admin'])->group(function () {
     Route::delete('/categories/{id}', [CategoryController::class, 'destroy']);
 
     Route::get('/orders/all', [OrderController::class, 'allOrders']);
+    Route::put('/orders-admin/{id}/status', [OrderController::class, 'updateStatus']);
 });
 
 
