@@ -41,28 +41,37 @@ class ProductController extends Controller
     public function store(Request $request)
     {
         try {
+            // 1. Validation des données
             $validated = $request->validate([
                 'name' => 'required|string|max:255',
                 'description' => 'required|string',
                 'price' => 'required|numeric',
                 'category_id' => 'required|exists:categories,id',
                 'stock' => 'nullable|integer|min:0',
-                'image' => 'nullable|image|mimes:jpg,png,jpeg,webp,gif|max:5120'
+                'image' => 'nullable'
             ]);
 
+            // 2. Gestion de l'image avec Cloudinary
             if ($request->hasFile('image')) {
-                $uploadedFile = Cloudinary::upload($request->file('image')->getRealPath());
-                if ($uploadedFile) {
-                    $validated['image'] = $uploadedFile->getSecurePath();
+                $file = $request->file('image');
+                if ($file->isValid()) {
+                    $upload = Cloudinary::upload($file->getRealPath());
+                    $validated['image'] = $upload->getSecurePath();
                 }
             }
 
-            return Product::create($validated);
+            // 3. Création du produit
+            $product = Product::create($validated);
+
+            return response()->json($product, 201);
+
         } catch (\Exception $e) {
             return response()->json([
-                'message' => 'Erreur lors de la création: ' . $e->getMessage(),
-                'file' => $e->getFile(),
-                'line' => $e->getLine()
+                'message' => 'Erreur : ' . $e->getMessage(),
+                'debug' => [
+                    'file' => $e->getFile(),
+                    'line' => $e->getLine()
+                ]
             ], 500);
         }
     }

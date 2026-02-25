@@ -41,7 +41,11 @@ class OrderController extends Controller
         $paymentProofPath = null;
 
         if ($request->hasFile('payment_proof')) {
-            $paymentProofPath = Cloudinary::upload($request->file('payment_proof')->getRealPath())->getSecurePath();
+            try {
+                $paymentProofPath = Cloudinary::upload($request->file('payment_proof')->getRealPath())->getSecurePath();
+            } catch (\Exception $e) {
+                return response()->json(['message' => "Erreur Cloudinary Proof: " . $e->getMessage()], 500);
+            }
         }
 
         return DB::transaction(function () use ($user, $itemsRequest, $paymentMethod, $phoneNumber, $paymentProofPath) {
