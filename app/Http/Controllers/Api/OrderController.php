@@ -40,7 +40,7 @@ class OrderController extends Controller
         $paymentProofPath = null;
 
         if ($request->hasFile('payment_proof')) {
-            $paymentProofPath = $request->file('payment_proof')->store('payment_proofs', 'public');
+            $paymentProofPath = $request->file('payment_proof')->storeOnCloudinary('payment_proofs')->getSecurePath();
         }
 
         return DB::transaction(function () use ($user, $itemsRequest, $paymentMethod, $phoneNumber, $paymentProofPath) {
