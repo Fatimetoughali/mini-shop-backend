@@ -55,8 +55,9 @@ class ProductController extends Controller
             if ($request->hasFile('image')) {
                 $file = $request->file('image');
                 if ($file->isValid()) {
-                    // Utilisation de la méthode officielle du package Laravel
-                    $validated['image'] = $file->storeOnCloudinary('products')->getSecurePath();
+                    // Méthode universelle via la Facade
+                    $upload = Cloudinary::upload($file->getRealPath());
+                    $validated['image'] = $upload->getSecurePath();
                 }
             }
 
@@ -105,7 +106,8 @@ class ProductController extends Controller
             if ($request->hasFile('image')) {
                 $file = $request->file('image');
                 if ($file->isValid()) {
-                    $validated['image'] = $file->storeOnCloudinary('products')->getSecurePath();
+                    $upload = Cloudinary::upload($file->getRealPath());
+                    $validated['image'] = $upload->getSecurePath();
                 }
             }
 
