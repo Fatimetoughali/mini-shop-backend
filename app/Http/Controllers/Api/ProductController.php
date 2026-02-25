@@ -50,9 +50,15 @@ class ProductController extends Controller
         ]);
 
         if ($request->hasFile('image')) {
-            $validated['image'] = Cloudinary::upload($request->file('image')->getRealPath())->getSecurePath();
+            try {
+                $uploadedFile = Cloudinary::upload($request->file('image')->getRealPath());
+                if ($uploadedFile) {
+                    $validated['image'] = $uploadedFile->getSecurePath();
+                }
+            } catch (\Exception $e) {
+                return response()->json(['message' => "Erreur Cloudinary: " . $e->getMessage()], 500);
+            }
         }
-
 
         return Product::create($validated);
     }
