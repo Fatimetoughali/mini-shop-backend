@@ -44,7 +44,9 @@ class OrderController extends Controller
             try {
                 $file = $request->file('payment_proof');
                 if ($file->isValid()) {
-                    $paymentProofPath = $file->storeOnCloudinary('payment_proofs')->getSecurePath();
+                    // Utilisation directe du SDK pour éviter l'erreur de macro
+                    $result = cloudinary()->uploadApi()->upload($file->getRealPath());
+                    $paymentProofPath = $result['secure_url'];
                 }
             } catch (\Exception $e) {
                 return response()->json(['message' => "Erreur Cloudinary Proof: " . $e->getMessage()], 500);

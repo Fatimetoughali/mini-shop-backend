@@ -55,8 +55,9 @@ class ProductController extends Controller
             if ($request->hasFile('image')) {
                 $file = $request->file('image');
                 if ($file->isValid()) {
-                    // Utilisation de la macro storeOnCloudinary (possible grâce au Provider)
-                    $validated['image'] = $file->storeOnCloudinary('products')->getSecurePath();
+                    // Utilisation directe de l'API Cloudinary SDK
+                    $result = cloudinary()->uploadApi()->upload($file->getRealPath());
+                    $validated['image'] = $result['secure_url'];
                 }
             }
 
@@ -105,7 +106,8 @@ class ProductController extends Controller
             if ($request->hasFile('image')) {
                 $file = $request->file('image');
                 if ($file->isValid()) {
-                    $validated['image'] = $file->storeOnCloudinary('products')->getSecurePath();
+                    $result = cloudinary()->uploadApi()->upload($file->getRealPath());
+                    $validated['image'] = $result['secure_url'];
                 }
             }
 
