@@ -40,27 +40,31 @@ class ProductController extends Controller
 
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'description' => 'required|string',
-            'price' => 'required|numeric',
-            'category_id' => 'required|exists:categories,id',
-            'stock' => 'nullable|integer|min:0',
-            'image' => 'nullable|image|mimes:jpg,png,jpeg,webp,gif|max:5120'
-        ]);
+        try {
+            $validated = $request->validate([
+                'name' => 'required|string|max:255',
+                'description' => 'required|string',
+                'price' => 'required|numeric',
+                'category_id' => 'required|exists:categories,id',
+                'stock' => 'nullable|integer|min:0',
+                'image' => 'nullable|image|mimes:jpg,png,jpeg,webp,gif|max:5120'
+            ]);
 
-        if ($request->hasFile('image')) {
-            try {
+            if ($request->hasFile('image')) {
                 $uploadedFile = Cloudinary::upload($request->file('image')->getRealPath());
                 if ($uploadedFile) {
                     $validated['image'] = $uploadedFile->getSecurePath();
                 }
-            } catch (\Exception $e) {
-                return response()->json(['message' => "Erreur Cloudinary: " . $e->getMessage()], 500);
             }
-        }
 
-        return Product::create($validated);
+            return Product::create($validated);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Erreur lors de la création: ' . $e->getMessage(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine()
+            ], 500);
+        }
     }
 
     public function show($id)
@@ -77,24 +81,35 @@ class ProductController extends Controller
     }
     public function update(Request $request, $id)
     {
-        $product = Product::findOrFail($id);
+        try {
+            $product = Product::findOrFail($id);
 
-        $validated = $request->validate([
-            'name' => 'sometimes|string|max:255',
-            'description' => 'sometimes|string',
-            'price' => 'sometimes|numeric',
-            'category_id' => 'sometimes|exists:categories,id',
-            'stock' => 'nullable|integer|min:0',
-            'image' => 'nullable|image|mimes:jpg,png,jpeg,webp,gif|max:5120'
-        ]);
+            $validated = $request->validate([
+                'name' => 'sometimes|string|max:255',
+                'description' => 'sometimes|string',
+                'price' => 'sometimes|numeric',
+                'category_id' => 'sometimes|exists:categories,id',
+                'stock' => 'nullable|integer|min:0',
+                'image' => 'nullable|image|mimes:jpg,png,jpeg,webp,gif|max:5120'
+            ]);
 
-        if ($request->hasFile('image')) {
-            $validated['image'] = Cloudinary::upload($request->file('image')->getRealPath())->getSecurePath();
+            if ($request->hasFile('image')) {
+                $uploadedFile = Cloudinary::upload($request->file('image')->getRealPath());
+                if ($uploadedFile) {
+                    $validated['image'] = $uploadedFile->getSecurePath();
+                }
+            }
+
+            $product->update($validated);
+
+            return $product;
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Erreur lors de la modification: ' . $e->getMessage(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine()
+            ], 500);
         }
-
-        $product->update($validated);
-
-        return $product;
     }
 
     public function destroy($id)
