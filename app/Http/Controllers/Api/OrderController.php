@@ -9,6 +9,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Cart;
 use Illuminate\Support\Facades\DB;
+use CloudinaryLabs\CloudinaryLaravel\Facades\Cloudinary;
 
 class OrderController extends Controller
 {
@@ -40,7 +41,7 @@ class OrderController extends Controller
         $paymentProofPath = null;
 
         if ($request->hasFile('payment_proof')) {
-            $paymentProofPath = $request->file('payment_proof')->storeOnCloudinary('payment_proofs')->getSecurePath();
+            $paymentProofPath = Cloudinary::upload($request->file('payment_proof')->getRealPath())->getSecurePath();
         }
 
         return DB::transaction(function () use ($user, $itemsRequest, $paymentMethod, $phoneNumber, $paymentProofPath) {

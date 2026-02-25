@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use Illuminate\Http\Request;
+use CloudinaryLabs\CloudinaryLaravel\Facades\Cloudinary;
 
 class ProductController extends Controller
 {
@@ -49,7 +50,7 @@ class ProductController extends Controller
         ]);
 
         if ($request->hasFile('image')) {
-            $validated['image'] = $request->file('image')->storeOnCloudinary('products')->getSecurePath();
+            $validated['image'] = Cloudinary::upload($request->file('image')->getRealPath())->getSecurePath();
         }
 
 
@@ -82,7 +83,7 @@ class ProductController extends Controller
         ]);
 
         if ($request->hasFile('image')) {
-            $validated['image'] = $request->file('image')->storeOnCloudinary('products')->getSecurePath();
+            $validated['image'] = Cloudinary::upload($request->file('image')->getRealPath())->getSecurePath();
         }
 
         $product->update($validated);
