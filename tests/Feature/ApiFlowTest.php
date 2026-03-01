@@ -43,7 +43,8 @@ class ApiFlowTest extends TestCase
             'name' => 'Test Product',
             'description' => 'Description',
             'price' => 100,
-            'category_id' => $categoryId
+            'category_id' => $categoryId,
+            'stock' => 50 // Ajout du stock
         ]);
         $response->assertStatus(201);
     }
@@ -56,7 +57,8 @@ class ApiFlowTest extends TestCase
             'name' => 'prod1',
             'description' => 'desc',
             'price' => 50,
-            'category_id' => $category->id
+            'category_id' => $category->id,
+            'stock' => 10 // Ajout de stock pour valider la commande
         ]);
         $user = User::factory()->create(['role' => 'user']);
 
