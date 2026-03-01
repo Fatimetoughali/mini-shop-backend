@@ -1,0 +1,72 @@
+name: CI/CD Pipeline pour Laravel sur Heroku
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  test:
+    name: 🧪 Exécution des Tests (CI)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout du code
+        uses: actions/checkout@v4
+
+      - name: Configuration de PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2" # Assurez-vous que cela correspond à votre version PHP
+          extensions: mbstring, xml, ctype, iconv, intl, pdo_mysql, bcmath
+          coverage: none
+
+      - name: Vérifier l'installation de Composer
+        run: composer --version
+
+      - name: Installation des dépendances Composer
+        run: composer install -q --no-ansi --no-interaction --no-scripts --no-progress --prefer-dist
+
+      - name: Préparation de l'environnement de test (.env)
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Configuration de la base de données en SQLite pour les tests
+        run: |
+          sed -i 's/DB_CONNECTION=mysql/DB_CONNECTION=sqlite/' .env
+          sed -i '/DB_DATABASE=/d' .env
+          echo "DB_DATABASE=:memory:" >> .env
+
+      - name: Configuration des dossiers (Permissions)
+        run: |
+          chmod -R 777 storage bootstrap/cache
+
+      - name: Lancement des Tests (PHPUnit)
+        run: php artisan test
+
+  deploy:
+    name: 🚀 Déploiement sur Heroku (CD)
+    needs: test # Le déploiement ne s'exécute QUE si le job "test" réussit
+    runs-on: ubuntu-latest
+    # Ne déploie que si on pousse sur main (pas pour les Pull Requests)
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+
+    steps:
+      - name: Checkout du code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # Important pour Heroku qui a besoin de l'historique git
+
+      - name: Déploiement sur Heroku
+        uses: akhileshns/heroku-deploy@v3.13.15
+        with:
+          heroku_api_key: ${{ secrets.HEROKU_API_KEY }}
+          heroku_app_name: ${{ secrets.HEROKU_APP_NAME }}
+          heroku_email: ${{ secrets.HEROKU_EMAIL }}
+          branch: "main"
+          # Permet à Heroku de tourner les migrations après le déploiement
+          usedocker: false

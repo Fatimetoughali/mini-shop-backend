@@ -18,7 +18,7 @@ class AdminUserSeeder extends Seeder
             User::create([
                 'name' => 'Admin User',
                 'email' => 'admin@minishop.com',
-                'phone_number' => '0600000000',
+                'phone_number' => '41613030',
                 'password' => Hash::make('admin123'), // Changé pour être plus simple
                 'role' => 'admin',
             ]);
